@@ -1,0 +1,188 @@
+//---------------------------------------------------------------------------
+#include <vcl.h>
+#pragma hdrstop
+
+#include "Unit2.h"
+
+//для конфертации в html
+#include <IdHTTP.hpp>
+#include <IdMultipartFormData.hpp>
+#include <IdSSLOpenSSL.hpp>
+
+//---------------------------------------------------------------------------
+#pragma package(smart_init)
+
+#pragma resource "*.dfm"
+
+TForm2 *Form2;
+
+void RichEditFormatter(TRichEdit* re);
+void RichEditInitialize(TRichEdit* re);
+void RichEditInitialize(TRichEdit* re);
+void SaveRichEditData(TRichEdit* re);
+void LoadRichEditData(TRichEdit* re);
+void ConvertRtfToHtml(TRichEdit* re, const String& filename);
+
+__fastcall TForm2::TForm2(TComponent* Owner) : TForm(Owner)
+{
+	RichEditInitialize(RichEdit1);
+	RichEditInitialize(RichEdit2);
+}
+
+void __fastcall TForm2::RichEdit1Change(TObject *Sender)
+{
+	RichEditFormatter(RichEdit1);
+}
+
+void __fastcall TForm2::RichEdit2Change(TObject *Sender)
+{
+	RichEditFormatter(RichEdit2);
+}
+
+void __fastcall TForm2::SaveBtn1Click(TObject *Sender)
+{
+	SaveRichEditData(RichEdit1);
+}
+
+void __fastcall TForm2::SaveBtn2Click(TObject *Sender)
+{
+	SaveRichEditData(RichEdit2);
+}
+
+void __fastcall TForm2::LoadBtn1Click(TObject *Sender)
+{
+	LoadRichEditData(RichEdit1);
+}
+
+void __fastcall TForm2::LoadBtn2Click(TObject *Sender)
+{
+	LoadRichEditData(RichEdit2);
+}
+//---------------------------------------------------------------------------
+DWORD CALLBACK HtmlStreamCallback(DWORD_PTR dwCookie, LPBYTE pbBuff, LONG cb, LONG* pcb) {
+    TMemoryStream* pStream = reinterpret_cast<TMemoryStream*>(dwCookie);
+	if (cb > 0) {
+        pStream->Write(pbBuff, cb);
+    }
+    *pcb = cb;
+    return 0;
+}
+
+
+// Форматирование RichEdit
+void RichEditFormatter(TRichEdit* re)
+{
+	TFontStyles styles;
+	styles << fsBold << fsItalic << fsUnderline << fsStrikeOut;
+
+	re->SelAttributes->Style = styles;
+
+	re->SelAttributes->Color = clBlue;
+}
+
+// Инициализация RichEdit
+void RichEditInitialize(TRichEdit* re)
+{
+	re->Lines->Clear();
+	re->SelStart = 0;
+}
+
+// Сохранение данных в файлы
+void SaveRichEditData(TRichEdit* re)
+{
+	String path = re->Name;
+	if (re->Text != "")
+	{
+		try
+		{
+			//Обычный текст
+			re->PlainText = true;
+			re->Lines->SaveToFile(path + ".txt");
+
+			//Форматированный
+			re->PlainText = false;
+			re->Lines->SaveToFile(path + ".rtf");
+
+			//html
+			ConvertRtfToHtml(re, path + ".html");
+
+			re->Lines->Clear();
+			ShowMessage(re->Name + " сохранён!");
+		}catch(...) {
+			ShowMessage("При сохранении RichEdit'a произошла ошибка!");
+		}
+	}
+	else ShowMessage("Заполните поле для ввода!");
+}
+
+// Загрузка данных из файла
+void LoadRichEditData(TRichEdit* re)
+{
+	String path = re->Name + ".rtf";
+
+	try
+	{
+		if (FileExists(path)) {
+			re->PlainText = false;
+			re->Lines->LoadFromFile(path);
+
+			ShowMessage(re->Name + " загружен!");
+		}
+		else ShowMessage("Данные не найдены!");
+	}catch(...) {
+		ShowMessage("При загрузке RichEdit'a произошла ошибка!");
+	}
+}
+
+void ConvertRtfToHtml(TRichEdit* re, const String& filename)
+{
+ TIdHTTP* http = new TIdHTTP(nullptr);
+    TIdMultiPartFormDataStream* formData = new TIdMultiPartFormDataStream();
+    TStringList* response = new TStringList();
+	String tempRtf = "temp.rtf"; // Уникальное имя файла
+
+    try {
+		// 1. Сохраняем содержимое RichEdit во временный файл
+        re->PlainText = false;
+        re->Lines->SaveToFile(tempRtf);
+
+        // 2. Формируем запрос
+        formData->AddFormField("StoreFile", "true");
+        formData->AddFile("File", tempRtf); // Используем 2-параметровую версию
+
+        // 3. Настраиваем HTTP-клиент
+        http->Request->ContentType = "multipart/form-data; boundary=" + formData->Boundary;
+        http->Request->CustomHeaders->AddValue("Authorization", "Bearer 4jxMZ5yDqjk9JGoKvbKPestow2JV7zZ7");
+
+        // 4. Настраиваем SSL
+        TIdSSLIOHandlerSocketOpenSSL* sslHandler = new TIdSSLIOHandlerSocketOpenSSL(nullptr);
+        sslHandler->SSLOptions->Method = sslvTLSv1_2;
+        http->IOHandler = sslHandler;
+
+        // 5. Отправляем запрос
+        String apiUrl = "https://v2.convertapi.com/convert/rtf/to/html";
+        String htmlResult = http->Post(apiUrl, formData);
+
+        // 6. Сохраняем результат
+        if (htmlResult != "") {
+            response->Text = htmlResult;
+            response->SaveToFile(filename);
+            ShowMessage("HTML успешно сохранён!");
+        } else {
+            ShowMessage("Ошибка: пустой ответ от сервера");
+        }
+    }
+    catch (const Exception &e) {
+        ShowMessage("Ошибка конвертации: " + e.Message);
+    }
+    __finally {
+        // Очистка ресурсов
+        delete http;
+        delete formData;
+        delete response;
+        // Удаляем временный файл
+        if (FileExists(tempRtf)) {
+            DeleteFile(tempRtf);
+        }
+    }
+}

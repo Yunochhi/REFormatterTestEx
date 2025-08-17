@@ -1,0 +1,76 @@
+object Form2: TForm2
+  Left = 0
+  Top = 0
+  Caption = 'Form2'
+  ClientHeight = 441
+  ClientWidth = 624
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  Font.Style = []
+  TextHeight = 15
+  object RichEdit1: TRichEdit
+    Left = 104
+    Top = 48
+    Width = 185
+    Height = 89
+    Font.Charset = RUSSIAN_CHARSET
+    Font.Color = clWindowText
+    Font.Height = -12
+    Font.Name = 'Segoe UI'
+    Font.Style = []
+    Lines.Strings = (
+      'RichEdit1')
+    ParentFont = False
+    TabOrder = 0
+  end
+  object RichEdit2: TRichEdit
+    Left = 104
+    Top = 168
+    Width = 185
+    Height = 89
+    Font.Charset = RUSSIAN_CHARSET
+    Font.Color = clWindowText
+    Font.Height = -12
+    Font.Name = 'Segoe UI'
+    Font.Style = []
+    Lines.Strings = (
+      'RichEdit2')
+    ParentFont = False
+    TabOrder = 1
+  end
+  object Button1: TButton
+    Left = 328
+    Top = 80
+    Width = 75
+    Height = 25
+    Caption = 'SaveBtn1'
+    TabOrder = 2
+  end
+  object Button2: TButton
+    Left = 344
+    Top = 128
+    Width = 75
+    Height = 25
+    Caption = 'LoadBtn1'
+    TabOrder = 3
+  end
+  object Button3: TButton
+    Left = 328
+    Top = 184
+    Width = 75
+    Height = 25
+    Caption = 'SaveBtn2'
+    TabOrder = 4
+  end
+  object LoadBtn2: TButton
+    Left = 344
+    Top = 232
+    Width = 75
+    Height = 25
+    Caption = 'LoadBtn2'
+    TabOrder = 5
+  end
+end

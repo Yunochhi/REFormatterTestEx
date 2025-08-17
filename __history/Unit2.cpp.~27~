@@ -1,0 +1,227 @@
+//---------------------------------------------------------------------------
+#include <vcl.h>
+#pragma hdrstop
+
+#include "Unit2.h"
+
+//для конфертации в html
+#include <System.Character.hpp>
+#include <System.Classes.hpp>
+#include <System.IOUtils.hpp>
+
+//---------------------------------------------------------------------------
+#pragma package(smart_init)
+
+#pragma resource "*.dfm"
+
+TForm2 *Form2;
+
+void RichEditFormatter(TRichEdit* re);
+void RichEditInitialize(TRichEdit* re);
+void RichEditInitialize(TRichEdit* re);
+void SaveRichEditData(TRichEdit* re);
+void LoadRichEditData(TRichEdit* re);
+void ConvertRtfToHtml(TRichEdit* re, const String& filename);
+String SimpleRtfToHtml(const String &rtf);
+
+__fastcall TForm2::TForm2(TComponent* Owner) : TForm(Owner)
+{
+	RichEditInitialize(RichEdit1);
+	RichEditInitialize(RichEdit2);
+}
+
+void __fastcall TForm2::RichEdit1Change(TObject *Sender)
+{
+	RichEditFormatter(RichEdit1);
+}
+
+void __fastcall TForm2::RichEdit2Change(TObject *Sender)
+{
+	RichEditFormatter(RichEdit2);
+}
+
+void __fastcall TForm2::SaveBtn1Click(TObject *Sender)
+{
+	SaveRichEditData(RichEdit1);
+}
+
+void __fastcall TForm2::SaveBtn2Click(TObject *Sender)
+{
+	SaveRichEditData(RichEdit2);
+}
+
+void __fastcall TForm2::LoadBtn1Click(TObject *Sender)
+{
+	LoadRichEditData(RichEdit1);
+}
+
+void __fastcall TForm2::LoadBtn2Click(TObject *Sender)
+{
+	LoadRichEditData(RichEdit2);
+}
+
+// Форматирование RichEdit
+void RichEditFormatter(TRichEdit* re)
+{
+	TFontStyles styles;
+	styles << fsBold << fsItalic << fsUnderline << fsStrikeOut;
+
+	re->SelAttributes->Style = styles;
+
+	re->SelAttributes->Color = clBlue;
+}
+
+// Инициализация RichEdit
+void RichEditInitialize(TRichEdit* re)
+{
+	re->Lines->Clear();
+	re->SelStart = 0;
+}
+
+// Сохранение данных в файлы
+void SaveRichEditData(TRichEdit* re)
+{
+	String path = re->Name;
+	if (re->Text != "")
+	{
+		try
+		{
+			//Обычный текст
+			re->PlainText = true;
+			re->Lines->SaveToFile(path + ".txt");
+
+			//Форматированный
+			re->PlainText = false;
+			re->Lines->SaveToFile(path + ".rtf");
+
+			//html
+			ConvertRtfToHtml(re, path + ".html");
+
+
+			re->Lines->Clear();
+			ShowMessage(re->Name + " сохранён!");
+		}catch(...) {
+			ShowMessage("При сохранении RichEdit'a произошла ошибка!");
+		}
+	}
+	else ShowMessage("Заполните поле для ввода!");
+}
+
+// Загрузка данных из файла
+void LoadRichEditData(TRichEdit* re)
+{
+	String path = re->Name + ".rtf";
+
+	try
+	{
+		if (FileExists(path)) {
+			re->PlainText = false;
+			re->Lines->LoadFromFile(path);
+
+			ShowMessage(re->Name + " загружен!");
+		}
+		else ShowMessage("Данные не найдены!");
+	}catch(...) {
+		ShowMessage("При загрузке RichEdit'a произошла ошибка!");
+	}
+}
+
+void ConvertRtfToHtml(TRichEdit* re, const String& filename)
+{
+	   try {
+		String tmpRtf = "temp.rtf";
+		re->PlainText = false;
+		re->Lines->SaveToFile(tmpRtf);
+
+		TStringList *sl = new TStringList();
+		sl->LoadFromFile(tmpRtf);
+		String rtf = sl->Text;
+
+		int startPos = rtf.Pos("\\pard");
+		if (startPos > 0)
+			rtf = rtf.SubString(startPos, rtf.Length() - startPos + 1);
+
+		String html = SimpleRtfToHtml(rtf);
+
+		TStringList *out = new TStringList();
+		out->Text = html;
+		out->SaveToFile(filename);
+
+		delete sl;
+		delete out;
+		DeleteFile(tmpRtf);
+	}
+	catch (...) {
+		ShowMessage("Ошибка при конвертации RTF в HTML!");
+	}
+}
+
+String SimpleRtfToHtml(const String &rtf)
+{
+    String html = "<html><body>";
+    bool bold = false, italic = false, underline = false, inColor = false;
+
+    for (int i = 1; i <= rtf.Length(); i++) {
+        wchar_t c = rtf[i];
+
+        if (c == '\\') {
+			//жирный
+            if (rtf.SubString(i, 2) == "\\b") {
+                if (rtf.SubString(i, 3) == "\\b0") { html += "</b>"; bold = false; i+=2; }
+                else { html += "<b>"; bold = true; i++; }
+                continue;
+            }
+			//курсив
+            if (rtf.SubString(i, 2) == "\\i") {
+                if (rtf.SubString(i, 3) == "\\i0") { html += "</i>"; italic = false; i+=2; }
+                else { html += "<i>"; italic = true; i++; }
+                continue;
+            }
+			//подчёркивание
+            if (rtf.SubString(i, 3) == "\\ul") {
+                if (rtf.SubString(i, 4) == "\\ul0") { html += "</u>"; underline = false; i+=3; }
+                else { html += "<u>"; underline = true; i+=2; }
+                continue;
+            }
+			//цвет
+            if (rtf.SubString(i, 3) == "\\cf") {
+                i += 3;
+                int num = 0;
+                while (i <= rtf.Length() && isdigit(rtf[i])) {
+                    num = num * 10 + (rtf[i] - '0');
+                    i++;
+                }
+                i--;
+
+                if (inColor) { html += "</span>"; inColor = false; }
+
+                if (num == 1) { html += "<span style=\"color:red\">"; inColor = true; }
+                else if (num == 2) { html += "<span style=\"color:green\">"; inColor = true; }
+                else if (num == 3) { html += "<span style=\"color:blue\">"; inColor = true; }
+
+				continue;
+            }
+-
+			int j = i + 1;
+			while (j <= rtf.Length() && isalpha((unsigned char)rtf[j])) j++;
+			while (j <= rtf.Length() && isdigit((unsigned char)rtf[j])) j++;
+			i = j - 1;
+			continue;
+		}
+
+        if (c == '{' || c == '}') continue;
+
+        if (c == '<') html += "&lt;";
+        else if (c == '>') html += "&gt;";
+        else if (c == '&') html += "&amp;";
+        else html += c;
+    }
+
+    if (bold) html += "</b>";
+    if (italic) html += "</i>";
+    if (underline) html += "</u>";
+    if (inColor) html += "</span>";
+
+    html += "</body></html>";
+    return html;
+}

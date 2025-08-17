@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+	<Transactions>
+    <Transaction>1899.12.30 00:00:00.000.135,=Z:\BuilderProjects\Unit2.cpp</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.384,Z:\Новая папка\Unit2.h=Z:\BuilderProjects\Unit2.h</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.068,=Z:\BuilderProjects\Project2PCH1.h</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.384,Z:\Новая папка\Unit2.dfm=Z:\BuilderProjects\Unit2.dfm</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.371,Z:\Новая папка\Project2PCH1.h=Z:\BuilderProjects\Project2PCH1.h</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.391,Z:\Новая папка\Project2.cbproj=Z:\BuilderProjects\Project2.cbproj</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.384,Z:\Новая папка\Unit2.cpp=Z:\BuilderProjects\Unit2.cpp</Transaction>
+  </Transactions>
+</BorlandProject>
